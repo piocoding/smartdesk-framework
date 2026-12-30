@@ -21,7 +21,7 @@ LABEL = "smartdesk.managed"
 def scan_bus():
     try:
         bus = open_bus(I2C_BUS)
-    except FileNotFoundError:          # the bus is gone, e.g. after `rmmod i2c-stub`
+    except FileNotFoundError:          # the bus is missing.
         return set()
     found = set()
     with bus:

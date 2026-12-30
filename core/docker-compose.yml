@@ -39,6 +39,7 @@ services:
     depends_on:
       - auth
       - registry
+      - telemetry
     ports:
       - "8000:80"
 
@@ -53,6 +54,18 @@ services:
       - postgres
     ports:
       - "8002:8000"
+
+  telemetry:
+    build: ./telemetry
+    container_name: telemetry
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/telemetry_db
+      MQTT_HOST: ${MQTT_HOST}
+    depends_on:
+      - postgres
+    ports:
+      - "8003:8000"
 
 volumes:
   pgdata:
