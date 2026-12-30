@@ -19,6 +19,9 @@ class Device(ABC):
     def close(self):
         """Release the hardware. Override if needed."""
 
+    def sim_set(self, values: dict):
+        """Simulation only: change simulated inputs. Override in drivers that fake values."""
+
     @abstractmethod
     def describe(self) -> dict:
         """Return the device description published on devices/<id>/meta."""

@@ -1,6 +1,7 @@
 import json, os, signal, time
 import paho.mqtt.client as mqtt
 from .device import Sensor, Actuator
+from .sim import SIMULATE
 
 
 class DriverRunner:
@@ -16,16 +17,24 @@ class DriverRunner:
         self.client.on_message = self._on_message
 
     def _on_connect(self, client, userdata, flags, reason_code, properties):
-        client.publish(f"{self.base}/meta", json.dumps(self.device.describe()), qos=1, retain=True)
+        meta = {"name": self.device.name, **self.device.describe()}
+        client.publish(f"{self.base}/meta", json.dumps(meta), qos=1, retain=True)
         client.publish(f"{self.base}/status", "online", qos=1, retain=True)
         if isinstance(self.device, Actuator):
             client.subscribe(f"{self.base}/cmd", qos=1)
+        if SIMULATE:
+            client.subscribe(f"sim/{self.device.device_id}/set", qos=1)
 
     def _on_message(self, client, userdata, msg):
-        command = json.loads(msg.payload)
-        ok = self.device.execute(command)
+        payload = json.loads(msg.payload)
+        if msg.topic.startswith("sim/"):
+            self.device.sim_set(payload)
+            return
+        ok = self.device.execute(payload)
         client.publish(f"{self.base}/ack",
-                       json.dumps({"action": command.get("action"), "result": "ok" if ok else "failed"}), qos=1)
+                       json.dumps({"action": payload.get("action"),
+                                   "result": "ok" if ok else "failed",
+                                   "state": self.device.get_state()}), qos=1)
 
     def _stop(self, *args):
         self.running = False

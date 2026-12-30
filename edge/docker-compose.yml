@@ -9,5 +9,39 @@ services:
       - ./broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto-data:/mosquitto/data
 
+  device-manager:
+    build:
+      context: .
+      dockerfile: device-manager/Dockerfile
+    container_name: device-manager
+    restart: unless-stopped
+    privileged: true
+    env_file: .env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /dev:/dev
+    depends_on:
+      - mosquitto
+
+  ads1115:                      # image only, started by the device manager
+    build:
+      context: .
+      dockerfile: drivers/ads1115/Dockerfile
+    image: smartdesk/ads1115
+    profiles: ["images"]
+
+  dht11:                        # GPIO device, started by you
+    build:
+      context: .
+      dockerfile: drivers/dht11/Dockerfile
+    image: smartdesk/dht11
+    container_name: dht11
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      MQTT_HOST: localhost
+    profiles: ["gpio"]
+
 volumes:
   mosquitto-data:

@@ -38,8 +38,21 @@ services:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - auth
+      - registry
     ports:
       - "8000:80"
-      
+
+  registry:
+    build: ./registry
+    container_name: registry
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/registry_db
+      MQTT_HOST: ${MQTT_HOST}
+    depends_on:
+      - postgres
+    ports:
+      - "8002:8000"
+
 volumes:
   pgdata:

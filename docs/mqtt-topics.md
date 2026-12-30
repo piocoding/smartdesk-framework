@@ -7,3 +7,4 @@
 | devices/<id>/telemetry  | sensor driver                | no       | {"metric":"temperature","value":29.4,"unit":"C","ts":"2026-12-25T12:00:00"} |
 | devices/<id>/cmd        | control service              | no       | {"action":"on"} |
 | devices/<id>/ack        | actuator driver              | no       | {"action":"on","result":"ok"} |
+| sim/<id>/set            | you (simulation only)        | no       | {"temperature":32} |
