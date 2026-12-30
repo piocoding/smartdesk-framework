@@ -2,7 +2,9 @@ import logging
 import os
 import time
 import docker
-from smbus2 import SMBus
+from hal.i2c import FAKE_I2C, open_bus
+
+HOST_SIM_DIR = os.getenv("HOST_SIM_DIR", "")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("device-manager")
@@ -18,7 +20,7 @@ LABEL = "smartdesk.managed"
 
 def scan_bus():
     try:
-        bus = SMBus(I2C_BUS)
+        bus = open_bus(I2C_BUS)
     except FileNotFoundError:          # the bus is gone, e.g. after `rmmod i2c-stub`
         return set()
     found = set()
@@ -37,11 +39,15 @@ def container_name(addr):
 
 
 def start_driver(client, addr):
+    if FAKE_I2C:
+        devices, volumes = [], {HOST_SIM_DIR: {"bind": "/sim", "mode": "ro"}}
+    else:
+        devices, volumes = [f"/dev/i2c-{I2C_BUS}:/dev/i2c-{I2C_BUS}"], {}
     client.containers.run(
         KNOWN_DRIVERS[addr], name=container_name(addr), detach=True, network_mode="host",
-        devices=[f"/dev/i2c-{I2C_BUS}:/dev/i2c-{I2C_BUS}"],
-        environment={"I2C_BUS": str(I2C_BUS), "I2C_ADDRESS": hex(addr),
-                     "SIMULATE": SIMULATE, "MQTT_HOST": "localhost"},
+        devices=devices, volumes=volumes,
+        environment={"I2C_BUS": str(I2C_BUS), "I2C_ADDRESS": hex(addr), "SIMULATE": SIMULATE,
+                     "FAKE_I2C": FAKE_I2C or "", "MQTT_HOST": "localhost"},
         labels={LABEL: "true"})
     log.info("Device found at %#04x -> started %s", addr, container_name(addr))
 

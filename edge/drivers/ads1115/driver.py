@@ -1,6 +1,6 @@
 import os
 import time
-from smbus2 import SMBus
+from hal.i2c import open_bus
 from hal.device import Sensor, now_iso
 from hal.runner import DriverRunner
 
@@ -21,7 +21,7 @@ class ADS1115(Sensor):
                 "readings": ["air_quality"], "units": {"air_quality": "V"}}
 
     def setup(self):
-        self.i2c = SMBus(I2C_BUS)
+        self.i2c = open_bus(I2C_BUS)
 
     def read(self):
         self.i2c.write_word_data(ADDRESS, 0x01, swap(CONFIG))     # start a conversion
