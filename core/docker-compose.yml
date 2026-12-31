@@ -1,4 +1,18 @@
 services:
+
+  control:
+    build: ./control
+    container_name: control
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/control_db
+      MQTT_HOST: ${MQTT_HOST}
+      REGISTRY_URL: http://registry:8000
+    depends_on:
+      - postgres
+      - registry
+    ports:
+      - "8004:8000"
   postgres:
     image: postgres:16
     container_name: postgres
@@ -40,6 +54,7 @@ services:
       - auth
       - registry
       - telemetry
+      - control
     ports:
       - "8000:80"
 

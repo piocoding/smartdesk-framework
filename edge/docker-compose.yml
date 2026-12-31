@@ -44,5 +44,18 @@ services:
       MQTT_HOST: localhost
     profiles: ["gpio"]
 
+  fan:                          # GPIO device, started by you
+    build:
+      context: .
+      dockerfile: drivers/fan/Dockerfile
+    image: smartdesk/fan
+    container_name: fan
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      MQTT_HOST: localhost
+    profiles: ["gpio"]
+
 volumes:
   mosquitto-data:
